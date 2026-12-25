@@ -1,0 +1,7 @@
+
+-- -- ALTER TABLE users ADD COLUMN name TEXT NOT NULL;
+
+-- -- ALTER TABLE users ALTER COLUMN name TYPE TEXT;
+
+
+-- ALTER TABLE refresh_tokens ADD COLUMN revoked BOOLEAN NOT NULL DEFAULT FALSE;

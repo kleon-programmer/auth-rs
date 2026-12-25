@@ -1,0 +1,92 @@
+
+use serde_json::json;
+
+use crate::workers::jobs::Job::{self};
+use crate::workers::worker::WorkerError;
+
+pub async fn process_job(
+    job: Job,
+    db: &sqlx::PgPool,
+    http: &reqwest::Client,
+    email_url: &str,
+    auth_key: &str,
+) -> Result<(), WorkerError> {
+    match job {
+        Job::DeleteRevokedRefreshTokens => {
+            sqlx::query("DELETE FROM refresh_tokens WHERE revoked = TRUE").execute(db).await?;
+        }
+
+        Job::NewLogin {
+            to,
+            to_name,
+            ip_address,
+            location,
+            device,
+            browser,
+            login_time,
+        } => {
+            http.post(format!("{email_url}/new_login"))
+                .json(&json!({
+                    "to": to,
+                    "to_name": to_name,
+                    "ip_address": ip_address,
+                    "location": location,
+                    "device": device,
+                    "browser": browser,
+                    "login_time": login_time,
+                    "auth_key": auth_key
+                }))
+                .send()
+                .await?
+                .error_for_status()?;
+        }
+
+        Job::RegistrationAttempt {
+            to,
+            to_name,
+            email,
+            ip_address,
+            attempt_time,
+        } => {
+            http.post(format!("{email_url}/registration_attempt"))
+                .json(&json!({
+                    "to": to,
+                    "to_name": to_name,
+                    "email": email,
+                    "ip_address": ip_address,
+                    "attempt_time": attempt_time,
+                    "auth_key": auth_key
+                }))
+                .send()
+                .await?
+                .error_for_status()?;
+        }
+
+        Job::SendOtp { to, to_name, otp } => {
+            http.post(format!("{email_url}/send_otp"))
+                .json(&json!({
+                    "to": to,
+                    "to_name": to_name,
+                    "otp": otp,
+                    "auth_key": auth_key
+                }))
+                .send()
+                .await?
+                .error_for_status()?;
+        }
+
+        Job::Welcome { to, to_name } => {
+            http.post(format!("{email_url}/welcome"))
+                .json(&json!({
+                    "to": to,
+                    "to_name": to_name,
+                    "auth_key": auth_key
+                }))
+                .send()
+                .await?
+                .error_for_status()?;
+        }
+    }
+
+    Ok(())
+}
