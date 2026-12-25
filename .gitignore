@@ -1,0 +1,8 @@
+backend/target
+backend/.env
+target
+.env
+env
+.env.*
+node_modules
+email-service/node_modules
