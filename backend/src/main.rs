@@ -11,7 +11,7 @@ pub mod auth;
 pub mod infrastructures;
 pub mod router;
 pub mod workers;
-
+pub mod tester;
 use redis::aio::ConnectionManager;
 
 #[derive(Clone)]
@@ -38,15 +38,19 @@ async fn main() {
     });
 
     // whole app state
-    let state = AppState {
+    let mut state = AppState {
         database: database,
         redis: redis_connection,
     };
 
+    //test:
+    tester::test_(&mut state).await;
+    
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
         .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
+
 
     let router: Router = get_router(state, cors);
     let server = tokio::net::TcpListener::bind("0.0.0.0:5000").await.unwrap();

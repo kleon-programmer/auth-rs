@@ -1,8 +1,8 @@
 import express, { type Request, type Response } from 'express';
 import { json } from 'node:stream/consumers';
-import { new_login, registration_attempt, send_otp, welcome } from './handlers.js';
+import { new_login, registration_attempt, send_otp, test, welcome } from './handlers.js';
 import nodemailer from 'nodemailer';
-import test from 'node:test';
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;

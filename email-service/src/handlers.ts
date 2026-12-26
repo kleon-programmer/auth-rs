@@ -85,7 +85,7 @@ const welcome = async (req: Request, res: Response) => {
 
 const test = async (req: Request, res: Response) => {
     const auth_key_env = process.env.MICROSERVICES_AUTHENTICATION_KEY;
-    const { to, to_name, auth_key } = req.body;
+    const { auth_key } = req.body;
 
     if (auth_key != auth_key_env) {
         return res.status(401).json({
@@ -101,7 +101,7 @@ const test = async (req: Request, res: Response) => {
 
         const result = await transporter.sendMail({
             from: process.env.SMTP_FROM,
-            to: to,
+            to: process.env.TEST_EMAIL || "",
             subject: "Test",
             html: html
         });

@@ -87,6 +87,15 @@ pub async fn process_job(
                 .await?
                 .error_for_status()?;
         }
+        Job::TestEmailService => {
+            http.post(format!("{email_url}/test/"))
+                .json(&json!(
+                    {"auth_key": auth_key}
+                ))
+                .send()
+                .await?
+                .error_for_status()?;
+        }
     }
 
     Ok(())

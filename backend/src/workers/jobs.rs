@@ -30,5 +30,6 @@ pub enum Job {
         ip_address: String,
         attempt_time: String,
     },
+    TestEmailService,
     DeleteRevokedRefreshTokens
 }
