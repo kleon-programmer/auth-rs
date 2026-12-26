@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     name TEXT,
     otp_hash TEXT,
-    otp_revoked_at TIMESTAMPTZ,
+    otp_expires_at TIMESTAMPTZ,
     email_verified BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     email_verified_at TIMESTAMPTZ

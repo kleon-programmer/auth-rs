@@ -1,4 +1,4 @@
-use axum::{Json, http::StatusCode, response::IntoResponse};
+use axum::{Json, http::StatusCode};
 
 use crate::auth::types::{ApiResponse, AuthResponse};
 
@@ -74,13 +74,36 @@ impl AuthResponse {
             }),
         )
     }
-    
+
     pub fn email_alr_verified() -> ApiResponse {
         (
             StatusCode::BAD_REQUEST,
             Json(AuthResponse {
                 code: 400,
                 message: Some(String::from("Email Already Verified")),
+                access_token: None,
+                refresh_token: None,
+            }),
+        )
+    }
+
+    pub fn otp_not_valid() -> ApiResponse {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(AuthResponse {
+                code: 400,
+                message: Some(String::from("OTP Not Valid")),
+                access_token: None,
+                refresh_token: None,
+            }),
+        )
+    }
+    pub fn email_verified_success() -> ApiResponse {
+        (
+            StatusCode::OK,
+            Json(AuthResponse {
+                code: 200,
+                message: Some(String::from("Email Verified Successfully")),
                 access_token: None,
                 refresh_token: None,
             }),

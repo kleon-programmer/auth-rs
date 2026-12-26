@@ -10,10 +10,10 @@ pub struct User {
     pub name: Option<String>,
     pub password_hash: String,
     pub otp_hash: Option<String>,
-    pub otp_revoked_at: Option<DateTime<Utc>>,
     pub email_verified: bool,
     pub email_verified_at: Option<DateTime<Utc>>,
-    pub created_at: DateTime<Utc>
+    pub created_at: DateTime<Utc>,
+    pub otp_expires_at: Option<DateTime<Utc>>
 }
 
 
