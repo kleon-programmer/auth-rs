@@ -1,4 +1,5 @@
 use axum::Json;
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 
 
@@ -14,7 +15,7 @@ pub struct SignupRequest {
     pub email: String,
     pub name: Option<String>,
     pub password: String,
-    pub remember_me: bool
+    pub remember_me: Option<bool>
 }
 
 #[derive(Serialize)]
@@ -44,3 +45,6 @@ pub struct GeoResponse {
     pub city: Option<String>,
     pub country_code: Option<String>,
 }
+
+
+pub type ApiResponse = (StatusCode, Json<AuthResponse>);

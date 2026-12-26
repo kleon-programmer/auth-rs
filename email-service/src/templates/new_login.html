@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Login Detected</title>
+</head>
+
+<body style="
+    margin:0;
+    padding:0;
+    background:#f1f5f9;
+    font-family:Arial, Helvetica, sans-serif;
+">
+
+    <table width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="center" style="padding:50px 20px;">
+
+                <table width="600" style="
+                    background:white;
+                    border-radius:20px;
+                    overflow:hidden;
+                    box-shadow:0 10px 30px rgba(0,0,0,0.08);
+                ">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style="
+                            background:linear-gradient(135deg,#2563eb,#7c3aed);
+                            padding:40px;
+                            text-align:center;
+                        ">
+                            <h1 style="
+                                color:white;
+                                margin:0;
+                                font-size:32px;
+                            ">
+                                New Login Detected
+                            </h1>
+                        </td>
+                    </tr>
+
+                    <!-- Content -->
+                    <tr>
+                        <td style="padding:40px;">
+
+                            <h2 style="
+                                color:#111827;
+                                font-size:24px;
+                            ">
+                                Hello {{name}}
+                            </h2>
+
+                            <p style="
+                                color:#64748b;
+                                font-size:16px;
+                                line-height:1.6;
+                            ">
+                                We detected a new login to your Auth Rust
+                                account. Here are the details of this activity.
+                            </p>
+
+                            <!-- Login Details -->
+                            <div style="
+                                background:#eff6ff;
+                                border-radius:14px;
+                                padding:25px;
+                                margin:30px 0;
+                            ">
+                                <h3 style="
+                                    color:#2563eb;
+                                    margin-top:0;
+                                ">
+                                    Login details:
+                                </h3>
+
+                                <p style="
+                                    color:#475569;
+                                    line-height:1.8;
+                                    margin:0;
+                                ">
+                                    <strong>IP Address:</strong> {{ipAddress}}<br>
+                                    <strong>Location:</strong> {{location}}<br>
+                                    <strong>Device:</strong> {{device}}<br>
+                                    <strong>Browser:</strong> {{browser}}<br>
+                                    <strong>Login Time:</strong> {{loginTime}}
+                                </p>
+                            </div>
+
+                            <p style="
+                                color:#64748b;
+                                font-size:16px;
+                                line-height:1.6;
+                            ">
+                                If you recognize this activity, no further
+                                action is required.
+                            </p>
+
+                            <!-- Security Warning -->
+                            <div style="
+                                background:#fff7ed;
+                                border-radius:14px;
+                                padding:20px;
+                                margin:25px 0;
+                            ">
+                                <h3 style="
+                                    color:#c2410c;
+                                    margin-top:0;
+                                ">
+                                    Wasn't you?
+                                </h3>
+
+                                <p style="
+                                    color:#9a3412;
+                                    font-size:15px;
+                                    line-height:1.6;
+                                    margin-bottom:0;
+                                ">
+                                    If you don't recognize this login,
+                                    your account may be at risk.
+                                    We recommend changing your password
+                                    and reviewing your active sessions.
+                                </p>
+                            </div>
+
+                            <p style="
+                                color:#94a3b8;
+                                font-size:14px;
+                                margin-top:30px;
+                            ">
+                                This is an automated security notification.
+                                Please do not reply to this email.
+                            </p>
+
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="
+                            background:#f8fafc;
+                            padding:25px;
+                            text-align:center;
+                        ">
+                            <p style="
+                                color:#94a3b8;
+                                font-size:12px;
+                                margin:0;
+                            ">
+                                © 2026 Auth Rust. All rights reserved.
+                            </p>
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>
