@@ -32,6 +32,13 @@ pub struct RefreshRequest {
     pub refresh_token: String
 }
 
+#[derive(Serialize, Deserialize)]
+pub struct VerifyEmailRequest {
+    pub otp: String,
+    pub email: String
+}
+
+
 pub struct ClientInfo {
     pub ip_address: String,
     pub user_agent: String,

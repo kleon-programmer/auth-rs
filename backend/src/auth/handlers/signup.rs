@@ -3,8 +3,8 @@ use crate::{
         helpers, security::{HashService, HashType, JwtService, OtpService, RefreshTokenParts}, types::{ApiResponse, AuthResponse, SignupRequest},
     }, db_types::User, workers::{self, jobs::Job},
 };
-use axum::{Json, extract::State, http::HeaderMap, response::IntoResponse};
-use chrono::{DateTime, Utc};
+use axum::{Json, extract::State, http::HeaderMap};
+use chrono::{DateTime, Duration, Utc};
 use uuid::Uuid;
 
 // signup handler
@@ -79,6 +79,7 @@ pub async fn signup_handler(
 
     let otp = OtpService::generate_otp();
     let otp_hash = HashService::hash_raw(&otp, HashType::SHA256);
+    let otp_expires_at = Utc::now() + Duration::minutes(10);
     if otp_hash.is_err() {
         return AuthResponse::internal_server_error();
     };
@@ -90,11 +91,12 @@ pub async fn signup_handler(
     };
 
     let user_insertion: Result<Uuid, sqlx::Error> =
-        sqlx::query_scalar("INSERT INTO users (email, password_hash, name, otp_hash) VALUES ($1, $2, $3, $4) RETURNING id")
+        sqlx::query_scalar("INSERT INTO users (email, password_hash, name, otp_hash, otp_expires_at ) VALUES ($1, $2, $3, $4, $5) RETURNING id")
             .bind(&email)
             .bind(user_password_hash.unwrap())
             .bind(&request.name)
             .bind(otp_hash.unwrap())
+            .bind(otp_expires_at)
             .fetch_one(&mut *transaction)
             .await;
 
