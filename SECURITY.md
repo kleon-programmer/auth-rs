@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-The following versions of this project are currently supported with security updates.
+Security updates are currently provided for the latest stable release.
 
 | Version | Supported |
 | ------- | --------- |
-| 1.x.x   | :white_check_mark: |
-| < 1.0   | :x: |
+| Latest stable | :white_check_mark: |
+| Older versions | :x: |
 
 ## Reporting a Vulnerability
 
