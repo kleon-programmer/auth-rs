@@ -88,11 +88,11 @@ const new_login = async (req: Request, res: Response) => {
     const {
         to,
         to_name,
-        ipAddress,
+        ip_address,
         location,
         device,
         browser,
-        loginTime,
+        login_time,
         auth_key
     } = req.body;
 
@@ -110,11 +110,11 @@ const new_login = async (req: Request, res: Response) => {
 
         html = html
             .replace("{{name}}", to_name)
-            .replace("{{ipAddress}}", ipAddress)
+            .replace("{{ipAddress}}", ip_address)
             .replace("{{location}}", location)
             .replace("{{device}}", device)
             .replace("{{browser}}", browser)
-            .replace("{{loginTime}}", loginTime);
+            .replace("{{loginTime}}", login_time);
 
         const result = await transporter.sendMail({
             from: process.env.SMTP_FROM,
@@ -143,8 +143,8 @@ const registration_attempt = async (req: Request, res: Response) => {
         to,
         to_name,
         email,
-        ipAddress,
-        attemptTime,
+        ip_address,
+        attempt_time,
         auth_key
     } = req.body;
 
@@ -163,8 +163,8 @@ const registration_attempt = async (req: Request, res: Response) => {
         html = html
             .replace("{{name}}", to_name)
             .replace("{{email}}", email)
-            .replace("{{ipAddress}}", ipAddress)
-            .replace("{{attemptTime}}", attemptTime);
+            .replace("{{ipAddress}}", ip_address)
+            .replace("{{attemptTime}}", attempt_time);
 
         const result = await transporter.sendMail({
             from: process.env.SMTP_FROM,

@@ -3,7 +3,7 @@ use std::env;
 use argon2::{Algorithm, Argon2, PasswordHash, PasswordHasher, PasswordVerifier, Version};
 use chrono::{Duration, Utc};
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, TokenData, Validation, decode, encode};
-use rand::{TryRng, rngs::SysRng};
+use rand::{RngExt, TryRng, rand_core::UnwrapErr, rngs::SysRng};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -23,7 +23,7 @@ pub struct Claims {
     pub iat: usize,
 }
 
-pub struct HashService {} pub struct JwtService;
+pub struct HashService {} pub struct JwtService {} pub struct OtpService;
 
 impl HashService {
     pub fn hash_raw(raw_string: &String, hash_type: HashType) -> Result<String, ()> {
@@ -146,5 +146,23 @@ impl JwtService {
         }
 
         return false;
+    }
+
+    pub fn from_header (header: &String) -> Result<String, ()> {
+        let token =  header.strip_prefix("Bearer");
+        if token.is_none() {
+            return Err(())
+        } else {
+            return Ok(token.unwrap().to_string());
+        }
+    }
+
+}
+
+impl OtpService {
+    pub fn generate_otp ()->String{
+        let mut rng= UnwrapErr(SysRng);
+        let otp = rng.random_range(1111..=9999);
+        return otp.to_string();
     }
 }

@@ -1,4 +1,4 @@
-use axum::http::{HeaderMap, request};
+use axum::http::{HeaderMap};
 
 use crate::auth::types::{ClientInfo, GeoResponse};
 

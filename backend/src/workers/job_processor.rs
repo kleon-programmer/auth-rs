@@ -1,4 +1,3 @@
-
 use serde_json::json;
 
 use crate::workers::jobs::Job::{self};
@@ -13,7 +12,9 @@ pub async fn process_job(
 ) -> Result<(), WorkerError> {
     match job {
         Job::DeleteRevokedRefreshTokens => {
-            sqlx::query("DELETE FROM refresh_tokens WHERE revoked = TRUE").execute(db).await?;
+            sqlx::query("DELETE FROM refresh_tokens WHERE revoked = TRUE")
+                .execute(db)
+                .await?;
         }
 
         Job::NewLogin {
@@ -25,7 +26,7 @@ pub async fn process_job(
             browser,
             login_time,
         } => {
-            http.post(format!("{email_url}/new_login"))
+            http.post(format!("{email_url}/send/new-login-detected"))
                 .json(&json!({
                     "to": to,
                     "to_name": to_name,
@@ -48,7 +49,7 @@ pub async fn process_job(
             ip_address,
             attempt_time,
         } => {
-            http.post(format!("{email_url}/registration_attempt"))
+            http.post(format!("{email_url}/send/registration-attempt"))
                 .json(&json!({
                     "to": to,
                     "to_name": to_name,
@@ -63,7 +64,7 @@ pub async fn process_job(
         }
 
         Job::SendOtp { to, to_name, otp } => {
-            http.post(format!("{email_url}/send_otp"))
+            http.post(format!("{email_url}/send/otp/"))
                 .json(&json!({
                     "to": to,
                     "to_name": to_name,
@@ -76,7 +77,7 @@ pub async fn process_job(
         }
 
         Job::Welcome { to, to_name } => {
-            http.post(format!("{email_url}/welcome"))
+            http.post(format!("{email_url}/send/welcome"))
                 .json(&json!({
                     "to": to,
                     "to_name": to_name,
