@@ -2,6 +2,7 @@ import express, { type Request, type Response } from 'express';
 import { json } from 'node:stream/consumers';
 import { new_login, registration_attempt, send_otp, welcome } from './handlers.js';
 import nodemailer from 'nodemailer';
+import test from 'node:test';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -21,7 +22,7 @@ app.post("/send/otp/", send_otp)
 app.post("/send/welcome", welcome)
 app.post("/send/registration-attempt", registration_attempt)
 app.post("/send/new-login-detected", new_login)
-
+app.post("/test/",test)
 
 app.listen(3000, "0.0.0.0", () => {
     console.log("Started Server");

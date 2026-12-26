@@ -97,6 +97,11 @@ microservice.
 EMAIL_SERVICE_URL=http://email-service:3000
 ```
 
+(this is for quick testing the email service)
+``` env
+TEST_EMAIL=your_test_email_address
+```
+
 Keep this URL in sync with the email service name and port defined in
 your Docker Compose configuration.
 
@@ -132,13 +137,14 @@ EMAIL_SERVICE_PORT=3000
 
 # SMTP Configuration
 SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
+SMTP_PORT=465
 SMTP_USER=your_gmail_address
 SMTP_PASSWORD=your_google_app_password
 
 # Email Service URL
 EMAIL_SERVICE_URL=http://email-service:3000
 
+TEST_EMAIL= your_test_email_address
 # Redis
 REDIS_URL=redis://redis:6379
 ```

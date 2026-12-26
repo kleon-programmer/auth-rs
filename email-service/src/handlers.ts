@@ -83,6 +83,42 @@ const welcome = async (req: Request, res: Response) => {
 };
 
 
+const test = async (req: Request, res: Response) => {
+    const auth_key_env = process.env.MICROSERVICES_AUTHENTICATION_KEY;
+    const { to, to_name, auth_key } = req.body;
+
+    if (auth_key != auth_key_env) {
+        return res.status(401).json({
+            code: "UNAUTHORIZED"
+        });
+    }
+
+    try {
+        let html = await fs.readFile(
+            "./src/templates/test.html",
+            "utf-8"
+        );
+
+        const result = await transporter.sendMail({
+            from: process.env.SMTP_FROM,
+            to: to,
+            subject: "Test",
+            html: html
+        });
+
+        if (result.accepted.length > 0) {
+            return res.sendStatus(204);
+        } else {
+            return res.sendStatus(502);
+        }
+
+    } catch (err) {
+        console.error(err);
+        return res.sendStatus(500);
+    }
+};
+
+
 const new_login = async (req: Request, res: Response) => {
     const auth_key_env = process.env.MICROSERVICES_AUTHENTICATION_KEY;
     const {
@@ -185,4 +221,4 @@ const registration_attempt = async (req: Request, res: Response) => {
     }
 };
 
-export {send_otp, welcome, new_login, registration_attempt}
+export {send_otp, welcome, new_login, registration_attempt, test}
