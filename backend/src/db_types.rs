@@ -13,7 +13,8 @@ pub struct User {
     pub email_verified: bool,
     pub email_verified_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
-    pub otp_expires_at: Option<DateTime<Utc>>
+    pub otp_expires_at: Option<DateTime<Utc>>,
+    pub is_disabled: bool
 }
 
 

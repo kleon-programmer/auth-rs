@@ -3,22 +3,27 @@ use crate::{
     auth::{
         helpers,
         security::{HashService, HashType, JwtService, RefreshTokenParts},
-        types::{AuthResponse, LoginRequest},
+        types::{ApiResponse, AuthResponse, LoginRequest},
     },
     db_types::{RefreshToken, User},
     workers::{self, jobs::Job},
 };
-use axum::{Json, extract::State, http::HeaderMap, response::IntoResponse};
-use chrono::{DateTime, Duration, Utc};
+use axum::{Json, extract::State, http::HeaderMap};
+use axum_extra::extract::{
+    CookieJar,
+    cookie::{Cookie, SameSite},
+};
+use chrono::{DateTime,Utc};
 use serde_json::json;
 use sqlx::Postgres;
 
+#[axum::debug_handler]
 // login handler
 pub async fn login_handler(
     State(mut state): State<AppState>,
     headers: HeaderMap,
     Json(request): Json<LoginRequest>,
-) ->  impl IntoResponse {
+) ->ApiResponse {
     let email = request.email.trim().to_lowercase();
     let client_info = helpers::get_client_info(&headers).await;
 
@@ -51,13 +56,18 @@ pub async fn login_handler(
         }
 
         // expiration date of the refresh token
+        let now = Utc::now();
 
-        let expiration_date: DateTime<Utc>;
-        let now: DateTime<Utc> = Utc::now();
-        if request.remember_me.is_none() || !request.remember_me.unwrap() {
-            expiration_date = now + Duration::days(7);
+        let expires_at: DateTime<Utc>;
+        let refresh_token_age;
+
+        // remember_me = true
+        if request.remember_me.unwrap_or(false) {
+            refresh_token_age = chrono::Duration::days(30);
+            expires_at = now + refresh_token_age;
         } else {
-            expiration_date = now + Duration::days(30);
+            refresh_token_age = chrono::Duration::days(7);
+            expires_at = now + refresh_token_age;
         }
 
         let refresh_token_insertion = sqlx::query_as::<_, RefreshToken>(
@@ -68,7 +78,7 @@ pub async fn login_handler(
         )
         .bind(refresh_token_hash.unwrap())
         .bind(user_data.id)
-        .bind(expiration_date)
+        .bind(expires_at)
         .fetch_optional(&state.database)
         .await;
 
@@ -129,8 +139,16 @@ pub async fn login_handler(
                     return AuthResponse::internal_server_error();
                 }
             }
-
-            return AuthResponse::login_ok(new_access_token.unwrap(), formatted_refresh_token);
+            let cookie = Cookie::build(("refresh_token", formatted_refresh_token))
+                .http_only(true)
+                .secure(true)
+                .same_site(SameSite::None)
+                .path("/auth/refresh")
+                .max_age(time::Duration::seconds(refresh_token_age.num_seconds()))
+                .build();
+            
+            let jar = CookieJar::new().add(cookie);
+            return AuthResponse::login_ok(new_access_token.unwrap(), jar);
         } else {
             let __ = sqlx::query("DELETE FROM refresh_tokens WHERE id = $1")
                 .bind(rtoken_data.id)

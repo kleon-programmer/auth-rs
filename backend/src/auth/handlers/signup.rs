@@ -4,7 +4,9 @@ use crate::{
     }, db_types::User, workers::{self, jobs::Job},
 };
 use axum::{Json, extract::State, http::HeaderMap};
-use chrono::{DateTime, Duration, Utc};
+use axum_extra::extract::{CookieJar, cookie::{Cookie, SameSite}};
+use chrono::{DateTime,Utc};
+use time::Duration;
 use uuid::Uuid;
 
 // signup handler
@@ -79,7 +81,7 @@ pub async fn signup_handler(
 
     let otp = OtpService::generate_otp();
     let otp_hash = HashService::hash_raw(&otp, HashType::SHA256);
-    let otp_expires_at = Utc::now() + Duration::minutes(10);
+    let otp_expires_at = Utc::now() + chrono::Duration::minutes(10);
     if otp_hash.is_err() {
         return AuthResponse::internal_server_error();
     };
@@ -105,13 +107,16 @@ pub async fn signup_handler(
     }
 
     let now = Utc::now();
-    let expirates_at: DateTime<Utc>;
+    let expires_at: DateTime<Utc>;
+    let refresh_token_age;
 
     // remember_me = true
     if request.remember_me.unwrap_or(false) {
-        expirates_at = now + chrono::Duration::days(30);
+        refresh_token_age = chrono::Duration::days(30);
+        expires_at = now + refresh_token_age;
     } else {
-        expirates_at = now + chrono::Duration::days(7);
+        refresh_token_age = chrono::Duration::days(7);
+        expires_at = now + refresh_token_age;
     }
 
     // refresh token insertion
@@ -120,7 +125,7 @@ pub async fn signup_handler(
     )
         .bind(rtoken_hash.unwrap())
         .bind(user_insertion.as_ref().unwrap())
-        .bind(expirates_at)
+        .bind(expires_at)
     .fetch_one(&mut *transaction).await;
 
     if refresh_token_insertion.is_err() {
@@ -150,6 +155,13 @@ pub async fn signup_handler(
         to_name: request.name.unwrap_or_default(),
         otp: otp,
     };
+
+    let cookie = Cookie::build(("refresh_token", formatted_refresh_token))
+        .http_only(true)
+        .secure(true)
+        .same_site(SameSite::None).path("/auth/refresh")
+        .max_age(Duration::seconds(refresh_token_age.num_seconds()))
+        .build();
 
     let enqueue_result =
         workers::queue::enqueue(&mut state.redis, new_email_verification_job.clone()).await;
@@ -181,6 +193,7 @@ pub async fn signup_handler(
             return AuthResponse::internal_server_error();
         }
     }
-
-    return AuthResponse::signup_ok(new_access_token.unwrap(), formatted_refresh_token);
+    let jar = CookieJar::new().add(cookie);
+    
+    return AuthResponse::signup_ok(new_access_token.unwrap(), jar);
 }

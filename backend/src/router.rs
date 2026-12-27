@@ -13,8 +13,3 @@ pub fn get_router(state: AppState, cors: CorsLayer)-> Router{
     .layer(cors)
     .with_state(state)
 }
-
-// sistema job processor new login, 
-// sistema login per unwrap, 
-// sistema client info legato anche a python. 
-// rimuovi questi commenti.

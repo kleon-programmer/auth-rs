@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS users (
     otp_expires_at TIMESTAMPTZ,
     email_verified BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    email_verified_at TIMESTAMPTZ
+    email_verified_at TIMESTAMPTZ,
+    is_disabled BOOLEAN DEFAULT FALSE
 );
 
 -- Create refresh tokens table

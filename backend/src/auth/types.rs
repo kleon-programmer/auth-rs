@@ -1,5 +1,5 @@
-use axum::Json;
-use reqwest::StatusCode;
+use axum::{Json};
+use axum_extra::extract::CookieJar;
 use serde::{Deserialize, Serialize};
 
 
@@ -18,12 +18,18 @@ pub struct SignupRequest {
     pub remember_me: Option<bool>
 }
 
+
+#[derive(Serialize, Deserialize)]
+pub struct RefreshAccessTokenRequest {
+    pub remember_me: Option<bool>
+}
+
+
 #[derive(Serialize)]
 pub struct AuthResponse {
     pub code: u16,
     pub message: Option<String>,
     pub access_token: Option<String>,
-    pub refresh_token: Option<String> 
 }
 
 #[derive(Serialize, Deserialize)]
@@ -54,4 +60,5 @@ pub struct GeoResponse {
 }
 
 
-pub type ApiResponse = (StatusCode, Json<AuthResponse>);
+
+pub type ApiResponse = (axum::http::StatusCode, (CookieJar, Json<AuthResponse>));
