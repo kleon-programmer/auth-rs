@@ -1,5 +1,8 @@
 # Auth Rs
 ### Authentication project built in Rust, with microservices and Docker.
+
+### Warning: this project is still in development.
+
 **Auth Rs** is a personal learning project developed to explore Rust backend development, authentication systems, database, and microservice architectures.
 The main goal is to gain practical experience with modern backend technologies, database managment and comunication between independent services.
 
