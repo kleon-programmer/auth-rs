@@ -23,6 +23,7 @@ use crate::{
 /// ### Responses
 /// - `500 Internal Server Error`: An unexpected server-side error occurs.
 /// - `401 Unauthorized`: Authentication fails and the client should re-login.
+/// - `200 Ok` with the new access token: If authentication is ok.
 
 pub async fn refresh_handler(
     State(mut state): State<AppState>,
@@ -158,4 +159,3 @@ pub async fn refresh_handler(
     }
     return AuthResponse::refresh_ok(new_access_token.unwrap(), cookie_jar);
 }
-
