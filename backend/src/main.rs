@@ -1,7 +1,5 @@
 use axum::Router;
-use reqwest::{Method, header};
 use sqlx::PgPool;
-use tower_http::cors::{Any, CorsLayer};
 
 use crate::router::get_router;
 
@@ -46,13 +44,7 @@ async fn main() {
     //test:
     tester::test_(&mut state).await;
     
-    let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
-        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
-
-
-    let router: Router = get_router(state, cors);
+    let router: Router = get_router(state);
     let server = tokio::net::TcpListener::bind("0.0.0.0:5000").await.unwrap();
 
     axum::serve(server, router).await.unwrap();

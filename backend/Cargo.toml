@@ -26,3 +26,4 @@ woothee = "0.13.0"
 tower_governor = "0.8.0"
 axum-extra = { version = "0.12.7", features = ["cookie"] }
 time = "0.3.55"
+governor = "0.10.4"

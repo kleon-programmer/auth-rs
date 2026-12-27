@@ -215,6 +215,7 @@ dependencies = [
  "chrono-tz",
  "datetime",
  "dotenvy",
+ "governor",
  "hex",
  "jsonwebtoken",
  "rand 0.10.5",

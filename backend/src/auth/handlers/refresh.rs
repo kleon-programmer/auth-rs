@@ -27,8 +27,8 @@ use crate::{
 
 pub async fn refresh_handler(
     State(mut state): State<AppState>,
-    Json(request): Json<RefreshAccessTokenRequest>,
     jar: CookieJar,
+    Json(request): Json<RefreshAccessTokenRequest>,
 ) -> ApiResponse {
     let refresh_token = jar
         .get("refresh_token")
@@ -117,7 +117,7 @@ pub async fn refresh_handler(
 
     let old_rtoken_update: Result<PgQueryResult, sqlx::Error> = sqlx::query(
         "
-    UPDATE refresh_tokens SET revoked = $1, revoked_at = NOW() WHERE id=$2 AND revoked = FALSE
+    UPDATE refresh_tokens SET revoked = $1, revoked_at = NOW() WHERE id=$2 AND revoked = FALSE;
     ",
     )
     .bind(rtoken_id)
