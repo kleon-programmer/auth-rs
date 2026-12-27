@@ -158,3 +158,4 @@ pub async fn refresh_handler(
     }
     return AuthResponse::refresh_ok(new_access_token.unwrap(), cookie_jar);
 }
+
