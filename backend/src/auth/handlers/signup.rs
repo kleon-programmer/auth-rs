@@ -1,11 +1,11 @@
 use crate::{
     AppState, auth::{
-        helpers, security::{HashService, HashType, JwtService, OtpService, RefreshTokenParts}, types::{ApiResponse, AuthResponse, SignupRequest},
+        helpers, security::{HashService, HashType, JwtService, MagicLinkService, RefreshTokenParts}, types::{ApiResponse, AuthResponse, SignupRequest},
     }, db_types::User, workers::{self, jobs::Job},
 };
 use axum::{Json, extract::State, http::HeaderMap};
 use axum_extra::extract::{CookieJar, cookie::{Cookie, SameSite}};
-use chrono::{DateTime,Utc};
+use chrono::{Utc};
 use time::Duration;
 use uuid::Uuid;
 
@@ -23,7 +23,7 @@ pub async fn signup_handler(
         .format("%d %B %Y at %H:%M Europe/Rome")
         .to_string();
 
-    let result = sqlx::query_as::<_, User>("SELECT * FROM users WHERE email= $1")
+    let result = sqlx::query_as::<_, User>("SELECT * FROM users WHERE email= $1;")
         .bind(&email)
         .fetch_optional(&state.database)
         .await;
@@ -79,13 +79,6 @@ pub async fn signup_handler(
         return AuthResponse::internal_server_error();
     }
 
-    let otp = OtpService::generate_otp();
-    let otp_hash = HashService::hash_raw(&otp, HashType::SHA256);
-    let otp_expires_at = Utc::now() + chrono::Duration::minutes(10);
-    if otp_hash.is_err() {
-        return AuthResponse::internal_server_error();
-    };
-
     // db transaction
     let mut transaction = match state.database.begin().await {
         Ok(tx) => tx,
@@ -93,38 +86,27 @@ pub async fn signup_handler(
     };
 
     let user_insertion: Result<Uuid, sqlx::Error> =
-        sqlx::query_scalar("INSERT INTO users (email, password_hash, name, otp_hash, otp_expires_at ) VALUES ($1, $2, $3, $4, $5) RETURNING id")
+        sqlx::query_scalar("INSERT INTO users (email, password_hash, name) VALUES ($1, $2, $3) RETURNING id")
             .bind(&email)
             .bind(user_password_hash.unwrap())
             .bind(&request.name)
-            .bind(otp_hash.unwrap())
-            .bind(otp_expires_at)
             .fetch_one(&mut *transaction)
             .await;
 
     if user_insertion.is_err() {
         return AuthResponse::internal_server_error();
     }
-
+    let user_id = user_insertion.unwrap();
+   
     let now = Utc::now();
-    let expires_at: DateTime<Utc>;
-    let refresh_token_age;
+    let refresh_token_age = chrono::Duration::days(14);
+    let expires_at = now + refresh_token_age;
 
-    // remember_me = true
-    if request.remember_me.unwrap_or(false) {
-        refresh_token_age = chrono::Duration::days(30);
-        expires_at = now + refresh_token_age;
-    } else {
-        refresh_token_age = chrono::Duration::days(7);
-        expires_at = now + refresh_token_age;
-    }
-
-    // refresh token insertion
     let refresh_token_insertion: Result<Uuid, sqlx::Error> = sqlx::query_scalar(
-        "INSERT INTO refresh_tokens (token_hash, user_id, expires_at) VALUES ($1, $2, $3) RETURNING id ;"
+        "INSERT INTO refresh_tokens (token_hash, user_id, expires_at, for_email_verification) VALUES ($1, $2, $3, TRUE) RETURNING id ;"
     )
         .bind(rtoken_hash.unwrap())
-        .bind(user_insertion.as_ref().unwrap())
+        .bind(&user_id)
         .bind(expires_at)
     .fetch_one(&mut *transaction).await;
 
@@ -140,20 +122,54 @@ pub async fn signup_handler(
     };
 
     let formatted_refresh_token = HashService::format_refresh_token(refresh_token_parts);
-    let new_access_token = JwtService::generate_token(&user_insertion.unwrap().to_string());
+    let new_access_token = JwtService::generate_token(&user_id.to_string(), true);
     if new_access_token.is_err() {
         return AuthResponse::internal_server_error();
     }
+
+
+    let magic_token_expires_at = Utc::now() + chrono::Duration::minutes(10);
+    let new_magic_token = HashService::generate_refresh_token(); // hex
+    let new_magic_token_expiry = magic_token_expires_at;
+    let magic_token_hash = HashService::hash_raw(&new_magic_token, HashType::SHA256);
+    if magic_token_hash.is_err(){
+        return AuthResponse::internal_server_error();
+    }
+
+    let magic_token_insertion: Result<Uuid, sqlx::Error> = sqlx::query_scalar(
+        
+        "INSERT INTO magic_links (token_hash, user_id, expires_at)
+        VALUES ($1, $2, $3)
+        ON CONFLICT (user_id) DO
+        UPDATE 
+        SET token_hash = EXCLUDED.token_hash,
+        revoked = FALSE,
+        revoked_at = NULL,
+        expires_at = EXCLUDED.expires_at RETURNING id;"
+    )
+    .bind(&magic_token_hash.unwrap())
+    .bind(&user_id)
+    .bind(&new_magic_token_expiry)
+    .fetch_one(&mut *transaction).await;
+
+    if magic_token_insertion.is_err() {
+        return AuthResponse::internal_server_error();
+    }
+
+
+    let formatted_token = MagicLinkService::compose_parts(&new_magic_token, &magic_token_insertion.unwrap().to_string());
+    let magic_url = MagicLinkService::to_url(&formatted_token);
+
 
     let commit_result = transaction.commit().await;
     if commit_result.is_err() {
         return AuthResponse::internal_server_error();
     }
 
-    let new_email_verification_job = Job::SendOtp {
+    let new_email_verification_job = Job::SendMagicLink {
         to: email.clone(),
         to_name: request.name.unwrap_or_default(),
-        otp: otp,
+        magic_link: magic_url
     };
 
     let cookie = Cookie::build(("refresh_token", formatted_refresh_token))
@@ -167,7 +183,7 @@ pub async fn signup_handler(
         workers::queue::enqueue(&mut state.redis, new_email_verification_job.clone()).await;
     if enqueue_result.is_err() {
         let email_service_url = std::env::var("EMAIL_SERVICE_URL").unwrap();
-        let formatted_url = format!("{email_service_url}/send/otp/");
+        let formatted_url = format!("{email_service_url}/send/magic-link/");
 
         let microservice_auth_key = std::env::var("MICROSERVICES_AUTHENTICATION_KEY").unwrap();
 
@@ -183,7 +199,7 @@ pub async fn signup_handler(
             .await
             .and_then(|response| response.error_for_status());
 
-        // if the One-Time-Password failed, proceed to the deletion of the user, since it's already in the database.
+
         if result.is_err() {
             let _ = sqlx::query("DELETE FROM users WHERE email = $1;")
                 .bind(&email)

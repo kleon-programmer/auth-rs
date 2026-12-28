@@ -1,6 +1,6 @@
 
 use axum::{Json, http::StatusCode};
-use axum_extra::extract::CookieJar;
+use axum_extra::extract::{CookieJar};
 
 use crate::auth::types::{ApiResponse, AuthResponse};
 
@@ -109,19 +109,6 @@ impl AuthResponse {
         )
     }
 
-    pub fn otp_not_valid() -> ApiResponse {
-        (
-            StatusCode::BAD_REQUEST,
-            (
-                CookieJar::new(),
-                Json(AuthResponse {
-                    code: 400,
-                    message: Some(String::from("OTP Not Valid")),
-                    access_token: None,
-                }),
-            ),
-        )
-    }
 
     pub fn email_verified_success() -> ApiResponse {
         (
@@ -130,7 +117,7 @@ impl AuthResponse {
                 CookieJar::new(),
                 Json(AuthResponse {
                     code: 200,
-                    message: Some(String::from("Email Verified Successfully")),
+                    message: Some(String::from("Email verified successfully")),
                     access_token: None,
                 }),
             ),
@@ -164,7 +151,7 @@ impl AuthResponse {
             ),
         )
     }
-     pub fn refresh_ok(
+    pub fn refresh_ok(
         access_token: String,
         jar: CookieJar,
     ) -> ApiResponse {
@@ -180,4 +167,51 @@ impl AuthResponse {
             ),
         )
     }
+    
+    pub fn new_mg_link_ok(
+    ) -> ApiResponse {
+        (
+            StatusCode::OK,
+            (
+               CookieJar::new(),
+                Json(AuthResponse {
+                    code: 200,
+                    message: Some(String::from("New magic link sent successfully.")),
+                    access_token: None,
+                }),
+            ),
+        )
+    }
+    pub fn refresh_for_email_ok(
+        access_token: String,
+        jar: CookieJar,
+    ) -> ApiResponse {
+        (
+            StatusCode::OK,
+            (
+               jar,
+                Json(AuthResponse {
+                    code: 200,
+                    message: Some(String::from("Ok")),
+                    access_token: Some(access_token),
+                }),
+            ),
+        )
+    }
+    pub fn email_verification_expired(jar: CookieJar) -> ApiResponse {
+    (
+        StatusCode::UNAUTHORIZED,
+        (
+            jar,
+            Json(AuthResponse {
+                code: 401,
+                message: Some(String::from(
+                    "Email verification period has expired, this account has been deleted."
+                )),
+                access_token: None,
+            }),
+        ),
+    )
+}
+    
 }

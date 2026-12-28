@@ -63,12 +63,12 @@ pub async fn process_job(
                 .error_for_status()?;
         }
 
-        Job::SendOtp { to, to_name, otp } => {
-            http.post(format!("{email_url}/send/otp/"))
+        Job::SendMagicLink { to, to_name, magic_link } => {
+            http.post(format!("{email_url}/send/magic-link/"))
                 .json(&json!({
                     "to": to,
                     "to_name": to_name,
-                    "otp": otp,
+                    "magic_link": magic_link,
                     "auth_key": auth_key
                 }))
                 .send()
@@ -95,6 +95,9 @@ pub async fn process_job(
                 .send()
                 .await?
                 .error_for_status()?;
+        }
+        Job::DeleteDisabledUsers => {
+            sqlx::query("DELETE FROM users WHERE is_disabled = TRUE").execute(db).await?;
         }
     }
 

@@ -2,10 +2,10 @@ import fs from 'fs/promises'
 import express, { type Request, type Response } from 'express';
 import { transporter } from './main.js';
 
-const send_otp = async (req: Request, res: Response) => {
+const send_magic_link = async (req: Request, res: Response) => {
 
     const auth_key_env = process.env.MICROSERVICES_AUTHENTICATION_KEY;
-    const { to, to_name, otp, auth_key } = req.body;
+    const { to, to_name, auth_key, magic_link } = req.body;
 
 
     if (auth_key != auth_key_env) {
@@ -21,9 +21,10 @@ const send_otp = async (req: Request, res: Response) => {
         );
 
         html = html
-            .replace("{{otp}}", otp)
             .replace("{{expiresIn}}", "10 minutes")
-            .replace("{{name}}", to_name);
+            .replace("{{name}}", to_name)
+            .replace("{{verificationLink}}", magic_link)
+            ;
 
         const result = await transporter.sendMail({
             from: process.env.SMTP_FROM,
@@ -221,4 +222,4 @@ const registration_attempt = async (req: Request, res: Response) => {
     }
 };
 
-export {send_otp, welcome, new_login, registration_attempt, test}
+export {send_magic_link, welcome, new_login, registration_attempt, test}

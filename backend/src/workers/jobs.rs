@@ -2,10 +2,10 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone)]
 pub enum Job {
-    SendOtp {
+    SendMagicLink {
         to: String,
         to_name: String,
-        otp: String,
+        magic_link: String
     },
 
     Welcome {
@@ -31,5 +31,6 @@ pub enum Job {
         attempt_time: String,
     },
     TestEmailService,
-    DeleteRevokedRefreshTokens
+    DeleteRevokedRefreshTokens,
+    DeleteDisabledUsers
 }

@@ -27,7 +27,7 @@ pub async fn login_handler(
     let email = request.email.trim().to_lowercase();
     let client_info = helpers::get_client_info(&headers).await;
 
-    let result = sqlx::query_as::<Postgres, User>("SELECT * FROM users WHERE email = $1")
+    let result = sqlx::query_as::<Postgres, User>("SELECT * FROM users WHERE email = $1 AND is_disabled = FALSE")
         .bind(&email)
         .fetch_optional(&state.database)
         .await;
@@ -42,6 +42,12 @@ pub async fn login_handler(
     }
 
     let user_data = user.unwrap();
+
+    if !user_data.email_verified {
+        return AuthResponse::unauthorized();
+    }
+    //
+
     let is_valid_password = HashService::check_hash(
         &request.password,
         &user_data.password_hash,
@@ -69,6 +75,7 @@ pub async fn login_handler(
             refresh_token_age = chrono::Duration::days(7);
             expires_at = now + refresh_token_age;
         }
+        //
 
         let refresh_token_insertion = sqlx::query_as::<_, RefreshToken>(
             "
@@ -93,7 +100,7 @@ pub async fn login_handler(
             token: new_refresh_token,
         });
 
-        let new_access_token = JwtService::generate_token(&user_data.id.to_string());
+        let new_access_token = JwtService::generate_token(&user_data.id.to_string(), false);
 
         if new_access_token.is_ok() {
             let login_time: String = Utc::now()

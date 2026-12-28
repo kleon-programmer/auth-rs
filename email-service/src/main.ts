@@ -1,7 +1,8 @@
 import express, { type Request, type Response } from 'express';
 import { json } from 'node:stream/consumers';
-import { new_login, registration_attempt, send_otp, test, welcome } from './handlers.js';
+import { new_login, registration_attempt, send_magic_link, test, welcome } from './handlers.js';
 import nodemailer from 'nodemailer';
+import fs from 'fs/promises'
 
 
 const app = express();
@@ -18,12 +19,13 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-app.post("/send/otp/", send_otp)
+app.post("/send/magic-link/", send_magic_link)
 app.post("/send/welcome", welcome)
 app.post("/send/registration-attempt", registration_attempt)
 app.post("/send/new-login-detected", new_login)
 app.post("/test/",test)
 
+//
 app.listen(3000, "0.0.0.0", () => {
     console.log("Started Server");
 });

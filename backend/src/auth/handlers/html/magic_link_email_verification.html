@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirm Access</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f6f8;
+            font-family: system-ui, sans-serif;
+            color: #202124;
+        }
+
+        .container {
+            width: min(90%, 380px);
+            padding: 32px;
+            text-align: center;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #status {
+            margin-top: 16px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h2>Confirm your request</h2>
+        <p>Click below to securely complete your authentication.</p>
+
+        <button id="continue">Continue</button>
+        <p id="status"></p>
+    </main>
+
+    <script>
+        const button = document.getElementById("continue");
+        const status = document.getElementById("status");
+
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+            status.textContent = "Verifying...";
+
+            try {
+
+                const response = await fetch("http://localhost:3749/auth/magic/verify", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ token: "$$token$$" })
+                });
+
+                if (!response.ok) {
+                    throw new Error("Verification failed. Token");
+                }
+
+                status.textContent = "Authentication completed.";
+                window.close();
+
+            } catch {
+                status.textContent = "Verification failed. Token may have expired or the account is already verified.";
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

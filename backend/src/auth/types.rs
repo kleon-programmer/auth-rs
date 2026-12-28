@@ -14,8 +14,7 @@ pub struct LoginRequest {
 pub struct SignupRequest {
     pub email: String,
     pub name: Option<String>,
-    pub password: String,
-    pub remember_me: Option<bool>
+    pub password: String
 }
 
 
@@ -40,8 +39,7 @@ pub struct RefreshRequest {
 
 #[derive(Serialize, Deserialize)]
 pub struct VerifyEmailRequest {
-    pub otp: String,
-    pub email: String
+    pub token: String
 }
 
 
