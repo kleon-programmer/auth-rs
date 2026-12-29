@@ -70,7 +70,11 @@ async fn handle_socket(mut socket: WebSocket, state: AppState) {
     ////////////// SEND MESSAGES TO CLIENT ////////////
     ///////////////////////////////////////////////////
     while let Some(message) = rx.recv().await {
-        let _ = socket.send(Message::Text(message.into())).await;
+        let _ = socket.send(Message::Text(message.clone().into())).await;
+        if message == "email_verified" {
+            let __ = socket.send(Message::Close(None)).await;
+            return;
+        }
     }
     //////////////////////////////////////////////////
 }

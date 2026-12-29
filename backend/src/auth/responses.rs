@@ -95,6 +95,20 @@ impl AuthResponse {
         )
     }
 
+    pub fn login_email_not_verified() -> ApiResponse {
+        (
+            StatusCode::UNAUTHORIZED,
+            (
+                CookieJar::new(),
+                Json(AuthResponse {
+                    code: 401,
+                    message: Some(String::from("This email has not been verified.")),
+                    access_token: None,
+                }),
+            ),
+        )
+    }
+
     pub fn email_alr_verified() -> ApiResponse {
         (
             StatusCode::BAD_REQUEST,

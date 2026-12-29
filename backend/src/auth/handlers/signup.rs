@@ -114,7 +114,6 @@ pub async fn signup_handler(
         return AuthResponse::internal_server_error();
     }
 
-    //
     let refresh_token_id = refresh_token_insertion.unwrap();
     let refresh_token_parts = RefreshTokenParts {
         id: refresh_token_id.to_string(),

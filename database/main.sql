@@ -30,12 +30,12 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 
 
-// create the table of the magic links 
+-- create the table of the magic links 
 CREATE TABLE IF NOT EXISTS magic_links (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     token_hash TEXT NOT NULL UNIQUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    user_id UUID NOT NULL,
+    user_id UUID NOT NULL UNIQUE,
     expires_at TIMESTAMPTZ NOT NULL,
     revoked BOOLEAN NOT NULL DEFAULT FALSE,
     revoked_at TIMESTAMPTZ,
@@ -45,9 +45,11 @@ CREATE TABLE IF NOT EXISTS magic_links (
         REFERENCES users(id)
         ON DELETE CASCADE
 );
+
 -- create index of refresh tokens on its user id
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id
     ON refresh_tokens(user_id);
 
-ALTER TABLE magic_links
-ADD CONSTRAINT unique_magic_link_user UNIQUE (user_id);
+
+-- ALTER TABLE magic_links
+-- ADD CONSTRAINT unique_magic_link_user UNIQUE (user_id);

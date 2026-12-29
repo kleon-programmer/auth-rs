@@ -15,11 +15,10 @@ use axum::{
 };
 use axum_extra::extract::CookieJar;
 use chrono::Utc;
-use sqlx::{query_as};
+use sqlx::query_as;
 use uuid::Uuid;
 
-const EMAIL_HTML: &str =
-    include_str!("./html/magic_link_email_verification.html");
+const EMAIL_HTML: &str = include_str!("./html/magic_link_email_verification.html");
 
 /// This returns the page to verify the token.
 pub async fn verify_email_endpoint(
@@ -245,16 +244,15 @@ pub async fn magic_link_resend_handler(
         return AuthResponse::bad_request();
     }
 
-    
     let first_magic_link_data = can_insert_other.unwrap().unwrap();
     let first_magic_link_backup = MagicLink {
-        created_at: first_magic_link_data.expires_at,
-        expires_at: first_magic_link_data.created_at,
+        created_at: first_magic_link_data.created_at,
+        expires_at: first_magic_link_data.expires_at,
         id: first_magic_link_data.id,
         revoked: false,
         revoked_at: None,
         token_hash: first_magic_link_data.token_hash,
-        user_id: first_magic_link_data.user_id
+        user_id: first_magic_link_data.user_id,
     };
 
     // user can request other magic links
@@ -326,13 +324,28 @@ pub async fn magic_link_resend_handler(
             .and_then(|response| response.error_for_status());
 
         if result.is_err() {
-            let _ = sqlx::query(
-                "UPDATE magic_links SET token_hash = $1, id = $2 WHERE id = $3")
-                .bind(first_magic_link_backup.token_hash)
-                .bind(first_magic_link_backup.id)
-                .bind(&magic_token_insertion.as_ref().unwrap().to_string())
-                .execute(&state.database);
 
+            // backup of the old magic link if the creation fails
+            let _ = sqlx::query(
+                "UPDATE magic_links
+                    SET
+                    token_hash = $1,
+                    expires_at = $2,
+                    created_at = $3,
+                    revoked = $4,
+                    revoked_at = $5
+                    WHERE id = $6
+                    AND user_id = $7;",
+            )
+            .bind(first_magic_link_backup.token_hash)
+            .bind(first_magic_link_backup.expires_at)
+            .bind(first_magic_link_backup.created_at)
+            .bind(first_magic_link_backup.revoked)
+            .bind(first_magic_link_backup.revoked_at)
+            .bind(magic_token_insertion.as_ref().unwrap())
+            .bind(first_magic_link_backup.user_id)
+            .execute(&state.database)
+            .await;
             return AuthResponse::internal_server_error();
         }
     }
