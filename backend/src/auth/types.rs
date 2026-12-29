@@ -37,11 +37,18 @@ pub struct RefreshRequest {
     pub refresh_token: String
 }
 
+
 #[derive(Serialize, Deserialize)]
 pub struct VerifyEmailRequest {
     pub token: String
 }
 
+
+#[derive(Deserialize)]
+pub struct ResetPasswordTokenRequest {
+    pub token: String,
+    pub new_password: String,
+}
 
 pub struct ClientInfo {
     pub ip_address: String,
@@ -57,6 +64,14 @@ pub struct GeoResponse {
     pub country_code: Option<String>,
 }
 
+#[derive(serde::Deserialize)]
+pub struct ChangePasswordRequest {
+    pub current_password: String,
+    pub new_password: String,
+}
 
-
+#[derive(serde::Deserialize)]
+pub struct ResetPasswordRequest {
+    pub email: String
+}
 pub type ApiResponse = (axum::http::StatusCode, (CookieJar, Json<AuthResponse>));

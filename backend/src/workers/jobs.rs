@@ -2,12 +2,30 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone)]
 pub enum Job {
-    SendMagicLink {
+    SendEmailVerificationMagicLink {
         to: String,
         to_name: String,
         magic_link: String
     },
-
+    SendPasswordResetMagicLink {
+        to: String,
+        to_name: String,
+        magic_link: String,
+        ip_address: String,
+        location: String,
+        device: String,
+        browser: String,
+        attempt_time: String,
+    },
+    SendResetPasswordWarn {
+        to: String,
+        to_name: String,
+        ip_address: String,
+        location: String,
+        device: String,
+        browser: String,
+        attempt_time: String,
+    },
     Welcome {
         to: String,
         to_name: String,

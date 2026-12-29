@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -57,45 +58,129 @@
             font-size: 14px;
             color: #666;
         }
+
+        .result {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            animation: appear 0.3s ease;
+        }
+
+        .icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .result p {
+            margin: 0;
+            color: #666;
+            font-size: 14px;
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
     </style>
 </head>
 <body>
     <main class="container">
-        <h2>Confirm your request</h2>
-        <p>Click below to securely complete your authentication.</p>
+        <div id="form">
+            <h2>Confirm your request</h2>
+            <p>Click below to securely complete your authentication.</p>
 
-        <button id="continue">Continue</button>
-        <p id="status"></p>
+            <button id="continue">Continue</button>
+            <p id="status"></p>
+        </div>
+
+        <div id="result" class="result">
+            <div id="icon" class="icon"></div>
+            <h2 id="title"></h2>
+            <p id="message"></p>
+        </div>
     </main>
 
     <script>
         const button = document.getElementById("continue");
         const status = document.getElementById("status");
+        const form = document.getElementById("form");
+        const result = document.getElementById("result");
+
+        const icon = document.getElementById("icon");
+        const title = document.getElementById("title");
+        const message = document.getElementById("message");
+
+        function showResult(success, text) {
+            form.style.display = "none";
+            result.style.display = "flex";
+
+            icon.className = `icon ${success ? "success" : "error"}`;
+            icon.textContent = success ? "✓" : "✕";
+
+            title.textContent = success
+                ? "Authentication completed!"
+                : "Verification failed";
+
+            message.textContent = text;
+
+            setTimeout(() => {
+                window.close();
+            }, 2000);
+        }
 
         button.addEventListener("click", async () => {
             button.disabled = true;
             status.textContent = "Verifying...";
 
             try {
-
                 const response = await fetch("http://localhost:3749/auth/magic/verify", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify({ token: "$$token$$" })
+                    body: JSON.stringify({
+                        token: "$$token$$"
+                    })
                 });
 
                 if (!response.ok) {
-                    throw new Error("Verification failed. Token");
+                    throw new Error("Verification failed.");
                 }
 
-                status.textContent = "Authentication completed.";
-                window.close();
+                showResult(
+                    true,
+                    "Your account has been successfully verified."
+                );
 
             } catch {
-                status.textContent = "Verification failed. Token may have expired or the account is already verified.";
-                button.disabled = false;
+                showResult(
+                    false,
+                    "The token may have expired or the account is already verified."
+                );
             }
         });
     </script>

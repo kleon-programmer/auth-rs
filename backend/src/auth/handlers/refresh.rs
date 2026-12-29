@@ -4,19 +4,14 @@ use axum_extra::extract::{
     cookie::{Cookie, SameSite},
 };
 use chrono::Utc;
-use rand::RngExt;
 use sqlx::postgres::PgQueryResult;
 use time::Duration;
 use uuid::Uuid;
 
 use crate::{
-    AppState,
-    auth::{
-        security::{HashService, HashType, JwtService, RefreshTokenParts},
-        types::{ApiResponse, AuthResponse, RefreshAccessTokenRequest},
-    },
-    db_types::RefreshToken,
-    workers::{self, jobs::Job},
+    AppState, auth::{
+        helpers::roll_dice, security::{HashService, HashType, JwtService, RefreshTokenParts}, types::{ApiResponse, AuthResponse, RefreshAccessTokenRequest},
+    }, db_types::RefreshToken, workers::{self, jobs::Job},
 };
 
 // /// ## Refresh endpoint handler
@@ -179,9 +174,10 @@ pub async fn refresh_handler(
     }
 
     let refresh_token_data = refresh_token_parts.unwrap();
-    let rtoken_id = refresh_token_data.id;
-
-     let mut transaction = match state.database.begin().await {
+    let rtoken_id = Uuid::parse_str(refresh_token_data.id.as_str());
+    if rtoken_id.is_err() {return AuthResponse::unauthorized()}
+    let rtoken_id = rtoken_id.unwrap();
+    let mut transaction = match state.database.begin().await {
         Ok(tx) => tx,
         Err(_) => return AuthResponse::internal_server_error(),
     };
@@ -260,7 +256,7 @@ pub async fn refresh_handler(
         return AuthResponse::refresh_for_email_ok(new_access_token.unwrap(), jar);
     }
 
-   
+
 
     // the user has verified email.
     if !is_not_expired {
@@ -336,7 +332,7 @@ pub async fn refresh_handler(
 
     let cookie_jar = CookieJar::new().add(cookie);
 
-    if rand::rng().random_range(1..=6) == 6 {
+    if roll_dice() {
         let job = Job::DeleteRevokedRefreshTokens;
         let _ = workers::queue::enqueue(&mut state.redis, job).await;
     }

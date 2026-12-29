@@ -222,4 +222,62 @@ const registration_attempt = async (req: Request, res: Response) => {
     }
 };
 
-export {send_magic_link, welcome, new_login, registration_attempt, test}
+const send_password_reset = async (req: Request, res: Response) => {
+    const auth_key_env = process.env.MICROSERVICES_AUTHENTICATION_KEY;
+    const {
+        to,
+        to_name,
+        auth_key,
+        magic_link,
+        ip_address,
+        attempt_time,
+        location,
+        device,
+        browser
+    } = req.body;
+
+    if (auth_key != auth_key_env) {
+        return res.status(401).json({
+            code: "UNAUTHORIZED"
+        });
+    }
+
+    try {
+        let html = await fs.readFile(
+            "./src/templates/reset_password.html",
+            "utf-8"
+        );
+
+        html = html
+            .replace("{{to_name}}", to_name)
+            .replaceAll("{{magic_link}}", magic_link)
+            .replace("{{expires_in}}", "10 minutes")
+            .replace("{{to}}", to)
+            .replace("{{ip_address}}", ip_address)
+            .replace("{{attempt_time}}", attempt_time)
+            .replace("{{location}}", location)
+            .replace("{{device}}", device)
+            .replace("{{browser}}", browser);
+
+        const result = await transporter.sendMail({
+            from: process.env.SMTP_FROM,
+            to: to,
+            subject: "Password Reset Request <Auth Rust>",
+            html: html
+        });
+
+        if (result.accepted.length > 0) {
+            return res.sendStatus(204);
+        } else {
+            return res.sendStatus(502);
+        }
+
+    } catch (err) {
+        console.error(err);
+        return res.sendStatus(500);
+    }
+};
+
+export {send_magic_link, welcome, new_login, registration_attempt, test,
+    send_password_reset
+}

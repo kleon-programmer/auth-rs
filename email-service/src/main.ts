@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from 'express';
 import { json } from 'node:stream/consumers';
-import { new_login, registration_attempt, send_magic_link, test, welcome } from './handlers.js';
+import { new_login, registration_attempt, send_magic_link, send_password_reset, test, welcome } from './handlers.js';
 import nodemailer from 'nodemailer';
 import fs from 'fs/promises'
 
@@ -20,6 +20,7 @@ const transporter = nodemailer.createTransport({
 });
 
 app.post("/send/magic-link/", send_magic_link)
+app.post("/send/password-reset", send_password_reset)
 app.post("/send/welcome", welcome)
 app.post("/send/registration-attempt", registration_attempt)
 app.post("/send/new-login-detected", new_login)

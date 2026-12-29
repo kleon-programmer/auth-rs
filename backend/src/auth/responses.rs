@@ -50,6 +50,20 @@ impl AuthResponse {
         )
     }
 
+    pub fn ok()-> ApiResponse {
+        (
+            StatusCode::OK,
+            (
+                CookieJar::new(),
+                Json(AuthResponse {
+                    code: 200,
+                    message: Some(String::from("Ok")),
+                    access_token: None,
+                }),
+            ),
+        )
+    }
+
     pub fn signup_user_alr_exists() -> ApiResponse {
         (
             StatusCode::CONFLICT,
@@ -227,5 +241,67 @@ impl AuthResponse {
         ),
     )
 }
+    pub fn bad_request_weak_password () -> ApiResponse {
+        (
+            StatusCode::UNAUTHORIZED,
+            (
+                CookieJar::new(),
+                Json(AuthResponse {
+                    code: 401,
+                    message: Some(String::from(
+                        "Weak Password"
+                    )),
+                    access_token: None,
+                }),
+            ),
+        )
+    }
+    pub fn password_change_ok () -> ApiResponse {
+        (
+            StatusCode::OK,
+            (
+                CookieJar::new(),
+                Json(AuthResponse {
+                    code: 200,
+                    message: Some(String::from(
+                        "Password changed successfully"
+                    )),
+                    access_token: None,
+                }),
+            ),
+        )
+    }
+
+    pub fn password_reset_ok () -> ApiResponse {
+        (
+            StatusCode::OK,
+            (
+                CookieJar::new(),
+                Json(AuthResponse {
+                    code: 200,
+                    message: Some(String::from(
+                        "Password resetted successfully"
+                    )),
+                    access_token: None,
+                }),
+            ),
+        )
+    }
+
+    pub fn ok_check_email () -> ApiResponse {
+        (
+            StatusCode::OK,
+            (
+                CookieJar::new(),
+                Json(AuthResponse {
+                    code: 200,
+                    message: Some(String::from(
+                        "Check email for further instructions."
+                    )),
+                    access_token: None,
+                }),
+            ),
+        )
+    }
     
 }

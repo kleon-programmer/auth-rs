@@ -26,7 +26,7 @@ pub struct MagicLinkTokenParts {
 pub struct Claims {
     pub sub: String,
     pub exp: usize,
-    pub for_email_verification: bool, 
+    pub for_email_verification: bool,
     pub iat: usize,
 
 }
@@ -105,7 +105,7 @@ impl HashService {
 
         return encoded_hex_bytes;
     }
-    
+
 }
 
 impl JwtService {
@@ -166,10 +166,25 @@ impl JwtService {
     }
 }
 
+pub enum MagicLinkType {
+    PasswordReset,
+    EmailVerification
+}
+
 impl MagicLinkService {
-    pub fn to_url (token: &String) -> String{
-        let url = format!("{}/auth/verify-email/{}", 
+    pub fn to_url (token: &String, magic_link_type_type: MagicLinkType) -> String{
+        let endpoint = match magic_link_type_type {
+            MagicLinkType::EmailVerification => {
+                "verify-email".to_string()
+            }
+            MagicLinkType::PasswordReset => {
+                "reset-password".to_string()
+            }
+        };
+
+        let url = format!("{}/auth/{}/{}",
         "http://localhost:3749".to_string(),
+        endpoint,
         token
     );
     return url;
@@ -186,7 +201,7 @@ impl MagicLinkService {
         let encoded = URL_SAFE_NO_PAD.encode(formatted);
         return encoded;
     }
-    
+
     pub fn break_down_token(token: &String)-> Result<MagicLinkTokenParts, ()> {
         let decoded = URL_SAFE_NO_PAD.decode(token);
         if decoded.is_err() {

@@ -1,6 +1,6 @@
 use crate::{
     AppState, auth::{
-        helpers, security::{HashService, HashType, JwtService, MagicLinkService, RefreshTokenParts}, types::{ApiResponse, AuthResponse, SignupRequest},
+        helpers, security::{HashService, HashType, JwtService, MagicLinkService, MagicLinkType, RefreshTokenParts}, types::{ApiResponse, AuthResponse, SignupRequest},
     }, db_types::User, workers::{self, jobs::Job},
 };
 use axum::{Json, extract::State, http::HeaderMap};
@@ -157,7 +157,7 @@ pub async fn signup_handler(
 
 
     let formatted_token = MagicLinkService::compose_parts(&new_magic_token, &magic_token_insertion.unwrap().to_string());
-    let magic_url = MagicLinkService::to_url(&formatted_token);
+    let magic_url = MagicLinkService::to_url(&formatted_token, MagicLinkType::EmailVerification);
 
 
     let commit_result = transaction.commit().await;
@@ -165,7 +165,7 @@ pub async fn signup_handler(
         return AuthResponse::internal_server_error();
     }
 
-    let new_email_verification_job = Job::SendMagicLink {
+    let new_email_verification_job = Job::SendEmailVerificationMagicLink {
         to: email.clone(),
         to_name: request.name.unwrap_or_default(),
         magic_link: magic_url

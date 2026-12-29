@@ -12,7 +12,8 @@ pub struct User {
     pub email_verified: bool,
     pub email_verified_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
-    pub is_disabled: bool
+    pub is_disabled: bool,
+    pub last_password_change: Option<DateTime<Utc>>
 }
 
 
@@ -37,6 +38,18 @@ pub struct MagicLink {
     pub expires_at: DateTime<Utc>,
     pub revoked: bool,
     pub revoked_at: Option<DateTime<Utc>>,
+}
+
+#[derive(FromRow)]
+
+pub struct MagicLinkPassReset {
+    pub id: Uuid,
+    pub token_hash: String,
+    pub created_at: DateTime<Utc>,
+    pub user_id: Uuid,
+    pub expires_at: DateTime<Utc>,
+    pub revoked: bool,
+    pub revoked_at: Option<DateTime<Utc>>
 }
 
 

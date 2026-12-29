@@ -1,4 +1,7 @@
+use std::collections::HashSet;
+
 use axum::http::{HeaderMap};
+use rand::RngExt;
 
 use crate::auth::types::{ClientInfo, GeoResponse};
 
@@ -61,4 +64,31 @@ pub async fn get_client_info(headers: &HeaderMap) -> ClientInfo {
         browser: "Unknown".to_string(),
         device: "Unknown".to_string(),
     }
+}
+
+const WEAK_PASSWORDS: &str = include_str!("weak_passwords.txt");
+
+pub fn load_weak_passwords() -> HashSet<&'static str> {
+    WEAK_PASSWORDS.lines().collect()
+}
+
+pub fn is_valid_password(password: &String, check_is_weak: bool)->Result<(), ()>{
+    let result = password.chars().count() >= 8;
+    if !result {return Err(())}
+    if !check_is_weak {
+        return Ok(())
+    }
+
+    let weak_passwords = load_weak_passwords();
+    let is_weak = weak_passwords.contains(password.as_str());
+
+    if is_weak {
+        return Err(())
+    }
+    Ok(())
+
+}
+
+pub fn roll_dice()->bool{
+    return rand::rng().random_range(1..=6) == 6
 }

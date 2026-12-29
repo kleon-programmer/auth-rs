@@ -108,7 +108,7 @@ pub fn get_router(state: AppState) -> Router {
 
     // verify email
     let verify_mail_page = Router::new()
-        .route("/verify-email/{token}", get(verify_email::verify_email_endpoint))
+        .route("/verify-email/{token}", get(verify_email::verify_email_page))
         .layer(GovernorLayer::new(RateLimit::verify_email_page_()));
 
     let verify_email_router = Router::new()

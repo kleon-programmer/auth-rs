@@ -1,11 +1,7 @@
 use crate::{
-    AppState,
-    auth::{
-        security::{HashService, HashType, JwtService, MagicLinkService},
-        types::{ApiResponse, AuthResponse, VerifyEmailRequest},
-    },
-    db_types::{MagicLink, MagicLinkVerificationData},
-    workers::{self, jobs::Job},
+    AppState, auth::{
+        security::{HashService, HashType, JwtService, MagicLinkService, MagicLinkType}, types::{ApiResponse, AuthResponse, VerifyEmailRequest},
+    }, db_types::{MagicLink, MagicLinkVerificationData}, workers::{self, jobs::Job},
 };
 use axum::{
     Json,
@@ -20,8 +16,8 @@ use uuid::Uuid;
 
 const EMAIL_HTML: &str = include_str!("./html/magic_link_email_verification.html");
 
-/// This returns the page to verify the token.
-pub async fn verify_email_endpoint(
+/// ## Returns the page to verify the token.
+pub async fn verify_email_page(
     State(_state): State<AppState>,
     Path(token): Path<String>,
 ) -> Html<String> {
@@ -42,7 +38,7 @@ pub async fn verify_email_handler(
     let token_data = parts.unwrap();
     let token_id = Uuid::parse_str(&token_data.id);
     if token_id.is_err() {
-        return AuthResponse::internal_server_error();
+        return AuthResponse::bad_request();
     }
 
     let token_id = token_id.unwrap();
@@ -53,18 +49,19 @@ pub async fn verify_email_handler(
     };
 
     let query_result = sqlx::query_as::<_, MagicLinkVerificationData>(
-        "SELECT 
+        "SELECT
             users.name,
             users.email,
             magic_links.token_hash,
-            magic_links.user_id, 
+            magic_links.user_id,
             magic_links.id,
             magic_links.expires_at,
             magic_links.created_at
-        FROM magic_links JOIN users ON users.id = magic_links.user_id 
+        FROM magic_links JOIN users ON users.id = magic_links.user_id
         WHERE magic_links.id = $1
         AND users.is_disabled = FALSE
         AND users.email_verified = FALSE
+        AND magic_links.revoked = FALSE
         AND magic_links.expires_at > NOW()
         FOR UPDATE of magic_links, users
         ",
@@ -195,7 +192,7 @@ pub async fn magic_link_resend_handler(
         Err(_) => {
             return AuthResponse::unauthorized();
         }
-        _ => {}
+      _ => {}
     }
 
     let token_data = token.unwrap();
@@ -215,20 +212,22 @@ pub async fn magic_link_resend_handler(
     };
 
     let can_insert_other = query_as::<_, MagicLinkVerificationData>(
-        "SELECT 
+        "SELECT
             users.name,
             users.email,
             magic_links.token_hash,
-            magic_links.user_id, 
+            magic_links.user_id,
             magic_links.id,
             magic_links.expires_at,
             magic_links.created_at
         FROM magic_links
         JOIN users ON users.id = magic_links.user_id
         WHERE magic_links.user_id = $1
-        AND expires_at < NOW() + INTERVAL '8 minutes'
-        AND email_verified = FALSE
-        AND is_disabled = FALSE
+        AND magic_links.expires_at > NOW()
+        AND magic_links.expires_at < NOW() + INTERVAL '8 minutes'
+        AND users.email_verified = FALSE
+        AND users.is_disabled = FALSE
+        AND magic_links.is_revoked = FALSE
         FOR UPDATE
         ",
     )
@@ -255,11 +254,10 @@ pub async fn magic_link_resend_handler(
         user_id: first_magic_link_data.user_id,
     };
 
-    // user can request other magic links
 
+    // user can request other magic links
     let magic_token_expires_at = Utc::now() + chrono::Duration::minutes(10);
     let new_magic_token = HashService::generate_refresh_token(); // hex
-    let new_magic_token_expiry = magic_token_expires_at;
     let magic_token_hash = HashService::hash_raw(&new_magic_token, HashType::SHA256);
     if magic_token_hash.is_err() {
         return AuthResponse::internal_server_error();
@@ -269,15 +267,16 @@ pub async fn magic_link_resend_handler(
         "INSERT INTO magic_links (token_hash, user_id, expires_at)
         VALUES ($1, $2, $3)
         ON CONFLICT (user_id) DO
-        UPDATE 
+        UPDATE
         SET token_hash = EXCLUDED.token_hash,
         revoked = FALSE,
         revoked_at = NULL,
+        created_at = NOW(),
         expires_at = EXCLUDED.expires_at RETURNING id;",
     )
-    .bind(&magic_token_hash.unwrap())
+    .bind(&magic_token_hash.as_ref().unwrap())
     .bind(&user_id.unwrap())
-    .bind(&new_magic_token_expiry)
+    .bind(&magic_token_expires_at)
     .fetch_one(&mut *transaction)
     .await;
 
@@ -289,14 +288,14 @@ pub async fn magic_link_resend_handler(
         &new_magic_token,
         &magic_token_insertion.as_ref().unwrap().to_string(),
     );
-    let magic_url = MagicLinkService::to_url(&formatted_token);
+    let magic_url = MagicLinkService::to_url(&formatted_token, MagicLinkType::EmailVerification);
 
     let commit_result = transaction.commit().await;
     if commit_result.is_err() {
         return AuthResponse::internal_server_error();
     }
 
-    let new_email_verification_job = Job::SendMagicLink {
+    let new_email_verification_job = Job::SendEmailVerificationMagicLink {
         to: first_magic_link_data.email,
         to_name: first_magic_link_data.name.unwrap_or_default(),
         magic_link: magic_url,
@@ -335,7 +334,9 @@ pub async fn magic_link_resend_handler(
                     revoked = $4,
                     revoked_at = $5
                     WHERE id = $6
-                    AND user_id = $7;",
+                    AND user_id = $7
+                    AND token_hash = $8;
+                    ;",
             )
             .bind(first_magic_link_backup.token_hash)
             .bind(first_magic_link_backup.expires_at)
@@ -344,6 +345,7 @@ pub async fn magic_link_resend_handler(
             .bind(first_magic_link_backup.revoked_at)
             .bind(magic_token_insertion.as_ref().unwrap())
             .bind(first_magic_link_backup.user_id)
+            .bind(&magic_token_hash.unwrap())
             .execute(&state.database)
             .await;
             return AuthResponse::internal_server_error();

@@ -63,13 +63,54 @@ pub async fn process_job(
                 .error_for_status()?;
         }
 
-        Job::SendMagicLink { to, to_name, magic_link } => {
+        Job::SendEmailVerificationMagicLink { to, to_name, magic_link } => {
             http.post(format!("{email_url}/send/magic-link/"))
                 .json(&json!({
                     "to": to,
                     "to_name": to_name,
                     "magic_link": magic_link,
                     "auth_key": auth_key
+                }))
+                .send()
+                .await?
+                .error_for_status()?;
+        }
+        Job::SendPasswordResetMagicLink { to, to_name, magic_link, ip_address, location, device, browser, attempt_time } => {
+            http.post(format!("{email_url}/send/password-reset/"))
+                .json(&json!({
+                    "to": to,
+                    "to_name": to_name,
+                    "magic_link": magic_link,
+                    "auth_key": auth_key,
+                    "ip_address": ip_address,
+                    "attempt_time": attempt_time,
+                    "location": location,
+                    "device": device,
+                    "browser": browser
+                }))
+                .send()
+                .await?
+                .error_for_status()?;
+        }
+        Job::SendResetPasswordWarn {
+            to,
+            to_name,
+            ip_address,
+            location,
+            device,
+            browser,
+            attempt_time
+        } => {
+            http.post(format!("{email_url}/send/password-reset/"))
+                .json(&json!({
+                    "to": to,
+                    "to_name": to_name,
+                    "auth_key": auth_key,
+                    "ip_address": ip_address,
+                    "attempt_time": attempt_time,
+                    "location": location,
+                    "device": device,
+                    "browser": browser
                 }))
                 .send()
                 .await?

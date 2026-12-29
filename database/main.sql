@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
     email_verified BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     email_verified_at TIMESTAMPTZ,
-    is_disabled BOOLEAN DEFAULT FALSE
+    is_disabled BOOLEAN DEFAULT FALSE,
+    last_password_change TIMESTAMPTZ
 );
 
 -- Create refresh tokens table
@@ -22,7 +23,7 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
     expires_at TIMESTAMPTZ NOT NULL,
     revoked BOOLEAN NOT NULL DEFAULT FALSE,
     revoked_at TIMESTAMPTZ,
-    for_email_verification BOOLEAN DEFAULT TRUE, 
+    for_email_verification BOOLEAN DEFAULT TRUE,
     CONSTRAINT fk_users
         FOREIGN KEY (user_id)
         REFERENCES users(id)
@@ -30,8 +31,25 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 
 
--- create the table of the magic links 
+-- create the table of the magic link tokens
 CREATE TABLE IF NOT EXISTS magic_links (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    token_hash TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    user_id UUID NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    revoked_at TIMESTAMPTZ,
+
+
+    CONSTRAINT fk_users
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+-- create the table of password reset tokens
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     token_hash TEXT NOT NULL UNIQUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
