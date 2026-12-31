@@ -227,7 +227,7 @@ pub async fn magic_link_resend_handler(
         AND magic_links.expires_at < NOW() + INTERVAL '8 minutes'
         AND users.email_verified = FALSE
         AND users.is_disabled = FALSE
-        AND magic_links.is_revoked = FALSE
+        AND magic_links.revoked = FALSE
         FOR UPDATE
         ",
     )
